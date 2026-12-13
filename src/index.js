@@ -1,5 +1,7 @@
 const COOKIE_NAME = "email_auth";
 const LANG_COOKIE = "lang";
+const API_KEY_PREFIX = "ew_";
+const MAX_API_KEYS = 10;
 
 const I18N = {
   "zh-CN": {
@@ -78,6 +80,42 @@ const I18N = {
     allConditionsMatch: "满足全部条件时拦截",
     filteredEmails: "被排除的邮件",
     noFilteredEmails: "没有被排除的邮件",
+    apiDocs: "API 接口",
+    titleApiDocs: "API 接口",
+    apiIntro: "使用 API Key 从脚本或第三方系统安全访问邮件数据。",
+    apiKeys: "API 密钥",
+    apiKeyName: "密钥名称",
+    apiKeyNamePh: "例如：自动化脚本",
+    apiKeyCreate: "生成密钥",
+    apiKeyCreated: "API 密钥已生成",
+    apiKeyOnce: "请立即复制并妥善保存，此密钥不会再次显示。",
+    apiKeyRevoked: "API 密钥已撤销",
+    apiKeyLimit: "最多只能创建 10 个 API 密钥",
+    noApiKeys: "暂无 API 密钥",
+    createdAt: "创建时间",
+    lastUsedAt: "最近使用",
+    neverUsed: "从未使用",
+    revoke: "撤销",
+    confirmRevokeKey: "确认撤销此 API 密钥？撤销后使用该密钥的请求将立即失败。",
+    copy: "复制",
+    copied: "已复制",
+    apiBaseUrl: "接口地址",
+    apiAuth: "鉴权方式",
+    apiAuthHint: "在请求头中加入 Authorization: Bearer <API_KEY>，也可使用 X-API-Key。",
+    apiEndpoints: "接口列表",
+    apiMethod: "方法",
+    apiEndpoint: "路径",
+    apiDescription: "说明",
+    apiExamples: "调用示例",
+    apiListEmails: "获取邮件列表（分页、搜索、未读筛选）",
+    apiGetEmail: "获取单封邮件详情",
+    apiUpdateEmail: "更新邮件已读状态",
+    apiDeleteEmail: "删除单封邮件",
+    apiBatchDelete: "批量删除邮件",
+    apiReadAll: "全部标为已读",
+    apiStats: "获取邮件统计",
+    apiQueryParams: "查询参数：page、limit、q、unread、from、to、includeFiltered",
+    apiSecurityHint: "API 密钥仅在创建时显示一次。请勿写入公开仓库或前端代码。",
   },
   "zh-TW": {
     htmlLang: "zh-TW",
@@ -155,6 +193,42 @@ const I18N = {
     allConditionsMatch: "滿足全部條件時攔截",
     filteredEmails: "被排除的郵件",
     noFilteredEmails: "沒有被排除的郵件",
+    apiDocs: "API 介面",
+    titleApiDocs: "API 介面",
+    apiIntro: "使用 API Key 從腳本或第三方系統安全存取郵件資料。",
+    apiKeys: "API 金鑰",
+    apiKeyName: "金鑰名稱",
+    apiKeyNamePh: "例如：自動化腳本",
+    apiKeyCreate: "產生金鑰",
+    apiKeyCreated: "API 金鑰已產生",
+    apiKeyOnce: "請立即複製並妥善保存，此金鑰不會再次顯示。",
+    apiKeyRevoked: "API 金鑰已撤銷",
+    apiKeyLimit: "最多只能建立 10 個 API 金鑰",
+    noApiKeys: "暫無 API 金鑰",
+    createdAt: "建立時間",
+    lastUsedAt: "最近使用",
+    neverUsed: "從未使用",
+    revoke: "撤銷",
+    confirmRevokeKey: "確認撤銷此 API 金鑰？撤銷後使用該金鑰的請求將立即失敗。",
+    copy: "複製",
+    copied: "已複製",
+    apiBaseUrl: "介面位址",
+    apiAuth: "驗證方式",
+    apiAuthHint: "在請求標頭中加入 Authorization: Bearer <API_KEY>，也可使用 X-API-Key。",
+    apiEndpoints: "介面列表",
+    apiMethod: "方法",
+    apiEndpoint: "路徑",
+    apiDescription: "說明",
+    apiExamples: "呼叫範例",
+    apiListEmails: "取得郵件列表（分頁、搜尋、未讀篩選）",
+    apiGetEmail: "取得單封郵件詳情",
+    apiUpdateEmail: "更新郵件已讀狀態",
+    apiDeleteEmail: "刪除單封郵件",
+    apiBatchDelete: "批次刪除郵件",
+    apiReadAll: "全部標為已讀",
+    apiStats: "取得郵件統計",
+    apiQueryParams: "查詢參數：page、limit、q、unread、from、to、includeFiltered",
+    apiSecurityHint: "API 金鑰僅在建立時顯示一次。請勿寫入公開倉庫或前端程式碼。",
   },
   "en": {
     htmlLang: "en",
@@ -232,6 +306,42 @@ const I18N = {
     allConditionsMatch: "Block when all conditions match",
     filteredEmails: "Filtered emails",
     noFilteredEmails: "No filtered emails",
+    apiDocs: "API",
+    titleApiDocs: "API",
+    apiIntro: "Use API keys to securely access email data from scripts or third-party systems.",
+    apiKeys: "API Keys",
+    apiKeyName: "Key name",
+    apiKeyNamePh: "e.g. Automation script",
+    apiKeyCreate: "Generate key",
+    apiKeyCreated: "API key created",
+    apiKeyOnce: "Copy this key now. It will not be shown again.",
+    apiKeyRevoked: "API key revoked",
+    apiKeyLimit: "You can create up to 10 API keys",
+    noApiKeys: "No API keys",
+    createdAt: "Created",
+    lastUsedAt: "Last used",
+    neverUsed: "Never used",
+    revoke: "Revoke",
+    confirmRevokeKey: "Revoke this API key? Requests using it will fail immediately.",
+    copy: "Copy",
+    copied: "Copied",
+    apiBaseUrl: "Base URL",
+    apiAuth: "Authentication",
+    apiAuthHint: "Send Authorization: Bearer <API_KEY>, or use the X-API-Key header.",
+    apiEndpoints: "Endpoints",
+    apiMethod: "Method",
+    apiEndpoint: "Path",
+    apiDescription: "Description",
+    apiExamples: "Examples",
+    apiListEmails: "List emails (pagination, search, unread filter)",
+    apiGetEmail: "Get one email",
+    apiUpdateEmail: "Update read status",
+    apiDeleteEmail: "Delete one email",
+    apiBatchDelete: "Delete multiple emails",
+    apiReadAll: "Mark all as read",
+    apiStats: "Get email statistics",
+    apiQueryParams: "Query params: page, limit, q, unread, from, to, includeFiltered",
+    apiSecurityHint: "API keys are shown only once. Never commit them or expose them in frontend code.",
   },
 };
 
@@ -408,6 +518,16 @@ function html(content) {
   });
 }
 
+function htmlNoStore(content) {
+  return new Response(content, {
+    headers: {
+      "Content-Type": "text/html;charset=utf-8",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
 function redirect(url) {
   return new Response(null, { status: 302, headers: { Location: url } });
 }
@@ -486,6 +606,386 @@ function matchBlacklist(email, rules) {
     if (allMatch) return true;
   }
   return false;
+}
+
+function apiJson(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json;charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Access-Control-Allow-Origin": "*",
+      ...headers,
+    },
+  });
+}
+
+function apiSuccess(data, extra = {}, status = 200) {
+  return apiJson({ ok: true, data, ...extra }, status);
+}
+
+function apiError(status, code, message, headers = {}) {
+  return apiJson({ ok: false, error: { code, message } }, status, headers);
+}
+
+function apiMethodNotAllowed(allowed) {
+  return apiError(405, "method_not_allowed", "Method not allowed", { Allow: allowed });
+}
+
+function apiPreflight() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-API-Key",
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+}
+
+function generateApiKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return API_KEY_PREFIX + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function generateApiKeyId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function getApiKeyIndex(env) {
+  try {
+    const keys = JSON.parse((await env.EMAILS.get("config:api_keys")) || "[]");
+    return Array.isArray(keys) ? keys.filter(k => k && k.id && k.hash) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveApiKeyIndex(env, keys) {
+  await env.EMAILS.put("config:api_keys", JSON.stringify(keys));
+}
+
+async function createApiKey(env, rawName) {
+  const keys = await getApiKeyIndex(env);
+  if (keys.length >= MAX_API_KEYS) return { error: "limit" };
+
+  const token = generateApiKey();
+  const hash = await sha256(token);
+  const now = Date.now();
+  const name = String(rawName || "").trim().slice(0, 60) || "API Key";
+  const record = { id: generateApiKeyId(), name, created_at: now, last_used_at: null };
+
+  await env.EMAILS.put(`api_key:${hash}`, JSON.stringify(record));
+  keys.push({ id: record.id, name, hash, created_at: now });
+  await saveApiKeyIndex(env, keys);
+  return { token, key: record };
+}
+
+async function revokeApiKey(env, id) {
+  const keys = await getApiKeyIndex(env);
+  const target = keys.find(k => k.id === id);
+  if (!target) return false;
+  await env.EMAILS.delete(`api_key:${target.hash}`);
+  await saveApiKeyIndex(env, keys.filter(k => k.id !== id));
+  return true;
+}
+
+async function getApiKeyRecords(env) {
+  const keys = await getApiKeyIndex(env);
+  return Promise.all(keys.map(async key => {
+    let record = null;
+    try {
+      record = JSON.parse((await env.EMAILS.get(`api_key:${key.hash}`)) || "null");
+    } catch {}
+    return {
+      id: key.id,
+      name: key.name,
+      created_at: key.created_at,
+      last_used_at: record && record.last_used_at ? record.last_used_at : null,
+    };
+  }));
+}
+
+function getApiToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  if (match) return match[1].trim();
+  return (request.headers.get("X-API-Key") || "").trim();
+}
+
+async function authenticateApiRequest(request, env, ctx) {
+  if (await isAuthenticated(request, env)) return { type: "session" };
+
+  const token = getApiToken(request);
+  if (!token || !token.startsWith(API_KEY_PREFIX) || token.length < 32) return null;
+
+  const hash = await sha256(token);
+  const raw = await env.EMAILS.get(`api_key:${hash}`);
+  if (!raw) return null;
+
+  let record;
+  try { record = JSON.parse(raw); } catch { return null; }
+  if (!record || !record.id) return null;
+
+  const now = Date.now();
+  if (!record.last_used_at || now - record.last_used_at > 60000) {
+    record.last_used_at = now;
+    const update = env.EMAILS.put(`api_key:${hash}`, JSON.stringify(record));
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(update);
+    else await update;
+  }
+  return { type: "api_key", id: record.id, name: record.name };
+}
+
+function parseApiInteger(value, fallback, min, max) {
+  if (value === null || value === "") return fallback;
+  if (!/^\d+$/.test(value)) return null;
+  const number = Number(value);
+  return number >= min && number <= max ? number : null;
+}
+
+function parseApiBoolean(value) {
+  if (value === null) return undefined;
+  const normalized = String(value).toLowerCase();
+  if (["true", "1", "yes"].includes(normalized)) return true;
+  if (["false", "0", "no"].includes(normalized)) return false;
+  return null;
+}
+
+function normalizeApiId(value) {
+  try {
+    const id = decodeURIComponent(value || "");
+    return /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function apiEmailSummary(email) {
+  return {
+    id: email.id,
+    from: email.from || "",
+    to: email.to || "",
+    subject: email.subject || "",
+    date: email.date || "",
+    read: Boolean(email.read),
+    ts: email.ts || 0,
+  };
+}
+
+async function readApiJsonBody(request) {
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 1024 * 1024) return { error: "payload_too_large" };
+
+  let text;
+  try { text = await request.text(); } catch { return { error: "invalid_json" }; }
+  if (text.length > 1024 * 1024) return { error: "payload_too_large" };
+  if (!text.trim()) return { error: "invalid_json" };
+
+  try {
+    const body = JSON.parse(text);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "invalid_json" };
+    return { body };
+  } catch {
+    return { error: "invalid_json" };
+  }
+}
+
+async function setApiEmailReadState(env, id, read) {
+  const raw = await env.EMAILS.get(`email:${id}`);
+  if (!raw) return null;
+
+  let email;
+  try { email = JSON.parse(raw); } catch { return null; }
+  if (email.read !== read) {
+    email.read = read;
+    await env.EMAILS.put(`email:${id}`, JSON.stringify(email));
+  }
+
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const entry = index.find(e => e.id === id);
+  if (entry && entry.read !== read) {
+    entry.read = read;
+    await env.EMAILS.put("index", JSON.stringify(index));
+  }
+  return email;
+}
+
+async function deleteApiEmails(env, ids) {
+  const unique = [...new Set(ids)];
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const existing = new Set(index.map(e => e.id));
+  const deleted = unique.filter(id => existing.has(id));
+
+  for (const id of unique) await env.EMAILS.delete(`email:${id}`);
+  if (deleted.length > 0) {
+    const remaining = index.filter(e => !unique.includes(e.id));
+    await env.EMAILS.put("index", JSON.stringify(remaining));
+  }
+  return deleted;
+}
+
+async function apiListEmails(env, url) {
+  const page = parseApiInteger(url.searchParams.get("page"), 1, 1, 100000);
+  const limit = parseApiInteger(url.searchParams.get("limit"), 20, 1, 100);
+  const unread = parseApiBoolean(url.searchParams.get("unread"));
+  const includeFiltered = parseApiBoolean(url.searchParams.get("includeFiltered"));
+
+  if (page === null) return apiError(400, "invalid_parameter", "page must be a positive integer");
+  if (limit === null) return apiError(400, "invalid_parameter", "limit must be between 1 and 100");
+  if (unread === null) return apiError(400, "invalid_parameter", "unread must be true or false");
+  if (includeFiltered === null) return apiError(400, "invalid_parameter", "includeFiltered must be true or false");
+
+  const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const from = (url.searchParams.get("from") || "").trim().toLowerCase();
+  const to = (url.searchParams.get("to") || "").trim().toLowerCase();
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const blacklist = await getBlacklist(env);
+
+  let emails = includeFiltered ? index : index.filter(e => !matchBlacklist(e, blacklist));
+  const filteredOut = includeFiltered ? 0 : index.length - emails.length;
+  if (unread !== undefined) emails = emails.filter(e => Boolean(e.read) !== unread);
+  if (q) emails = emails.filter(e => (e.from || "").toLowerCase().includes(q) || (e.to || "").toLowerCase().includes(q) || (e.subject || "").toLowerCase().includes(q));
+  if (from) emails = emails.filter(e => (e.from || "").toLowerCase().includes(from));
+  if (to) emails = emails.filter(e => (e.to || "").toLowerCase().includes(to));
+
+  const total = emails.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+  const paged = emails.slice(start, start + limit).map(apiEmailSummary);
+
+  return apiSuccess(paged, {
+    pagination: { page, limit, total, totalPages, hasMore: page < totalPages },
+    meta: { storedTotal: index.length, filteredOut, blacklistRules: blacklist.length, includeFiltered: Boolean(includeFiltered) },
+  });
+}
+
+async function apiGetEmail(env, id) {
+  const raw = await env.EMAILS.get(`email:${id}`);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+async function apiStats(env) {
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const blacklist = await getBlacklist(env);
+  const filtered = blacklist.length > 0 ? index.filter(e => matchBlacklist(e, blacklist)) : [];
+  const visible = index.filter(e => !matchBlacklist(e, blacklist));
+  return {
+    storedTotal: index.length,
+    visibleTotal: visible.length,
+    unread: visible.filter(e => !e.read).length,
+    filteredOut: filtered.length,
+    blacklistRules: blacklist.length,
+    latest: visible.length > 0 ? apiEmailSummary(visible[0]) : null,
+  };
+}
+
+async function handleApiRequest(request, env, ctx, url) {
+  if (request.method === "OPTIONS") return apiPreflight();
+
+  const auth = await authenticateApiRequest(request, env, ctx);
+  if (!auth) {
+    return apiError(401, "unauthorized", "A valid API key or session is required", {
+      "WWW-Authenticate": 'Bearer realm="email-worker"',
+    });
+  }
+
+  let path = url.pathname;
+  if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+
+  if (path === "/api" || path === "/api/v1") {
+    if (request.method !== "GET") return apiMethodNotAllowed("GET");
+    return apiSuccess({
+      name: "Email Worker API",
+      version: "v1",
+      docs: "/api-docs",
+      endpoints: {
+        emails: "/api/v1/emails",
+        stats: "/api/v1/stats",
+      },
+    });
+  }
+
+  if (path === "/api/v1/emails") {
+    if (request.method !== "GET") return apiMethodNotAllowed("GET");
+    return apiListEmails(env, url);
+  }
+
+  if (path === "/api/v1/emails/batch-delete") {
+    if (request.method !== "POST") return apiMethodNotAllowed("POST");
+    const parsed = await readApiJsonBody(request);
+    if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
+    if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
+    if (!Array.isArray(parsed.body.ids) || parsed.body.ids.length === 0 || parsed.body.ids.length > 500) {
+      return apiError(400, "invalid_parameter", "ids must be an array containing 1 to 500 email IDs");
+    }
+    const ids = parsed.body.ids.map(normalizeApiId);
+    if (ids.some(id => !id)) return apiError(400, "invalid_parameter", "ids contains an invalid email ID");
+    const deleted = await deleteApiEmails(env, ids);
+    return apiSuccess({ requested: ids.length, deleted: deleted.length, ids: deleted });
+  }
+
+  if (path === "/api/v1/emails/read-all") {
+    if (request.method !== "POST") return apiMethodNotAllowed("POST");
+    const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+    const unreadIds = index.filter(e => !e.read).map(e => e.id);
+    if (unreadIds.length > 0) {
+      for (const entry of index) entry.read = true;
+      await env.EMAILS.put("index", JSON.stringify(index));
+      for (const id of unreadIds) {
+        const raw = await env.EMAILS.get(`email:${id}`);
+        if (!raw) continue;
+        try {
+          const email = JSON.parse(raw);
+          email.read = true;
+          await env.EMAILS.put(`email:${id}`, JSON.stringify(email));
+        } catch {}
+      }
+    }
+    return apiSuccess({ updated: unreadIds.length, total: index.length });
+  }
+
+  if (path === "/api/v1/stats") {
+    if (request.method !== "GET") return apiMethodNotAllowed("GET");
+    return apiSuccess(await apiStats(env));
+  }
+
+  const emailMatch = path.match(/^\/api\/v1\/emails\/([^/]+)$/);
+  if (emailMatch) {
+    const id = normalizeApiId(emailMatch[1]);
+    if (!id) return apiError(404, "email_not_found", "Email not found");
+
+    if (request.method === "GET") {
+      const email = await apiGetEmail(env, id);
+      if (!email) return apiError(404, "email_not_found", "Email not found");
+      return apiSuccess(email);
+    }
+
+    if (request.method === "PATCH") {
+      const parsed = await readApiJsonBody(request);
+      if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
+      if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
+      if (typeof parsed.body.read !== "boolean") return apiError(400, "invalid_parameter", "read must be a boolean");
+      const email = await setApiEmailReadState(env, id, parsed.body.read);
+      if (!email) return apiError(404, "email_not_found", "Email not found");
+      return apiSuccess(apiEmailSummary(email));
+    }
+
+    if (request.method === "DELETE") {
+      const email = await apiGetEmail(env, id);
+      if (!email) return apiError(404, "email_not_found", "Email not found");
+      await deleteApiEmails(env, [id]);
+      return apiSuccess({ id, deleted: true });
+    }
+
+    return apiMethodNotAllowed("GET, PATCH, DELETE");
+  }
+
+  return apiError(404, "not_found", "API endpoint not found");
 }
 
 function formatDate(dateStr, lang) {
@@ -781,6 +1281,7 @@ tr.unread .subject { font-weight: 600; }
   </form>
   <div class="actions">
     ${langSwitcher(lang)}
+    <a href="/api-docs" class="neu-btn icon-only" title="${t.apiDocs}"><i class="fas fa-code"></i></a>
     <a href="/blacklist" class="neu-btn icon-only" title="${t.blacklist}"><i class="fas fa-ban"></i></a>
     <a href="/settings" class="neu-btn icon-only" title="${t.settingsTitle}"><i class="fas fa-cog"></i></a>
     <a href="/" class="neu-btn icon-only" title="${t.refresh}"><i class="fas fa-sync-alt"></i></a>
@@ -1194,6 +1695,165 @@ function submitRule() {
 </html>`;
 }
 
+function renderApiDocsPage(lang, keys, options = {}) {
+  const t = I18N[lang] || I18N["en"];
+  const { newKey, error, success, origin } = options;
+  const endpoints = [
+    ["GET", "/api/v1/emails", t.apiListEmails],
+    ["GET", "/api/v1/emails/:id", t.apiGetEmail],
+    ["PATCH", "/api/v1/emails/:id", t.apiUpdateEmail],
+    ["DELETE", "/api/v1/emails/:id", t.apiDeleteEmail],
+    ["POST", "/api/v1/emails/batch-delete", t.apiBatchDelete],
+    ["POST", "/api/v1/emails/read-all", t.apiReadAll],
+    ["GET", "/api/v1/stats", t.apiStats],
+  ];
+  const endpointRows = endpoints.map(([method, path, description]) => `<tr>
+    <td><span class="method ${method.toLowerCase()}">${method}</span></td>
+    <td><code>${path}</code></td>
+    <td>${description}</td>
+  </tr>`).join("");
+  const keyRows = keys.length === 0
+    ? `<div class="empty">${t.noApiKeys}</div>`
+    : keys.map(key => `<div class="key-row">
+      <div class="key-info">
+        <div class="key-name">${escapeHtml(key.name || "API Key")}</div>
+        <div class="key-meta">${t.createdAt}: ${formatDate(key.created_at, lang)} · ${t.lastUsedAt}: ${key.last_used_at ? formatDate(key.last_used_at, lang) : t.neverUsed}</div>
+      </div>
+      <form method="POST" action="/api-docs/keys/delete/${encodeURIComponent(key.id)}" onsubmit="return confirm(${JSON.stringify(t.confirmRevokeKey)})">
+        <button type="submit" class="neu-btn neu-btn-danger"><i class="fas fa-trash"></i> ${t.revoke}</button>
+      </form>
+    </div>`).join("");
+
+  return `<!DOCTYPE html>
+<html lang="${t.htmlLang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${t.titleApiDocs}</title>
+${COMMON}
+<style>
+.header { background: var(--header-bg); backdrop-filter: var(--header-blur); -webkit-backdrop-filter: var(--header-blur); padding: 14px 24px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border); animation: slideDown 0.25s ease-out; }
+.header h1 { font-size: 18px; color: var(--text); flex: 1; font-weight: 600; letter-spacing: -0.01em; }
+.header h1 i { color: var(--accent); margin-right: 8px; }
+.container { max-width: 900px; margin: 0 auto; padding: 20px 16px; animation: fadeUp 0.3s ease-out; }
+.card { border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow-md); padding: 24px; margin-bottom: 16px; border: 1px solid var(--border); }
+.card h2 { font-size: 16px; color: var(--text); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-weight: 600; }
+.card h2 i { color: var(--accent); margin-right: 6px; }
+.hint { color: var(--text-secondary); font-size: 13px; line-height: 1.7; margin-bottom: 14px; }
+.info-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.info-row:last-child { border-bottom: none; }
+.info-row .label { color: var(--text-secondary); min-width: 80px; }
+.info-row code { font-family: "SF Mono","Monaco","Menlo","Consolas",monospace; color: var(--text); word-break: break-all; }
+.key-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.key-form input { flex: 1; min-width: 220px; }
+.key-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+.key-row:last-child { border-bottom: none; }
+.key-info { flex: 1; min-width: 0; }
+.key-name { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key-meta { color: var(--text-secondary); font-size: 12px; margin-top: 4px; }
+.key-reveal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 10px; border: 1px solid rgba(52,199,89,0.25); background: var(--success-light); border-radius: var(--r-sm); }
+.key-reveal code { flex: 1; min-width: 220px; word-break: break-all; font-family: "SF Mono","Monaco","Menlo","Consolas",monospace; font-size: 12px; color: var(--text); }
+.empty { color: var(--text-secondary); text-align: center; padding: 24px 0; font-size: 13px; }
+.endpoint-table { width: 100%; border-collapse: collapse; }
+.endpoint-table th { text-align: left; color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 10px; background: var(--surface-secondary); border-bottom: 1px solid var(--border); }
+.endpoint-table td { padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+.endpoint-table tr:last-child td { border-bottom: none; }
+.endpoint-table code { font-family: "SF Mono","Monaco","Menlo","Consolas",monospace; font-size: 12px; word-break: break-all; }
+.method { display: inline-block; min-width: 48px; padding: 3px 7px; border-radius: 6px; font-family: "SF Mono","Monaco","Menlo","Consolas",monospace; font-size: 10px; font-weight: 700; text-align: center; }
+.method.get { color: #0a84ff; background: rgba(10,132,255,0.1); }
+.method.post { color: #30a14e; background: rgba(52,199,89,0.12); }
+.method.patch { color: #bf8b00; background: rgba(255,159,10,0.14); }
+.method.delete { color: var(--danger); background: var(--danger-light); }
+pre { margin: 0 0 16px; padding: 16px; overflow: auto; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-secondary); font-family: "SF Mono","Monaco","Menlo","Consolas",monospace; font-size: 12px; line-height: 1.65; color: var(--text); }
+pre:last-child { margin-bottom: 0; }
+.code-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+@media (max-width: 640px) {
+  .header { padding: 12px 14px; }
+  .container { padding: 12px 8px; }
+  .card { padding: 18px 14px; }
+  .key-row { align-items: flex-start; flex-direction: column; }
+  .endpoint-table th:nth-child(3), .endpoint-table td:nth-child(3) { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <a href="/" class="neu-btn"><i class="fas fa-arrow-left"></i> ${t.backToList}</a>
+  <h1><i class="fas fa-code"></i> ${t.titleApiDocs}</h1>
+  ${langSwitcher(lang)}
+</div>
+<div class="container">
+  ${error ? `<div class="neu-alert neu-alert-error"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(error)}</div>` : ""}
+  ${success ? `<div class="neu-alert neu-alert-success"><i class="fas fa-check-circle"></i> ${escapeHtml(success)}</div>` : ""}
+  ${newKey ? `<div class="key-reveal"><code id="newApiKey">${escapeHtml(newKey)}</code><button type="button" class="neu-btn" onclick="copyText('newApiKey',this)"><i class="fas fa-copy"></i> ${t.copy}</button></div><p class="hint">${t.apiKeyOnce}</p>` : ""}
+
+  <div class="card">
+    <h2><i class="fas fa-plug"></i> ${t.apiDocs}</h2>
+    <p class="hint">${t.apiIntro}</p>
+    <div class="info-row"><span class="label">${t.apiBaseUrl}</span><code id="apiBase">${escapeHtml(origin)}</code><button type="button" class="neu-btn icon-only" onclick="copyText('apiBase',this)" title="${t.copy}"><i class="fas fa-copy"></i></button></div>
+    <div class="info-row"><span class="label">${t.apiAuth}</span><span>${escapeHtml(t.apiAuthHint)}</span></div>
+  </div>
+
+  <div class="card">
+    <h2><i class="fas fa-key"></i> ${t.apiKeys}</h2>
+    <p class="hint">${t.apiSecurityHint}</p>
+    ${keyRows}
+    <form method="POST" action="/api-docs/keys" class="key-form">
+      <input type="text" name="name" class="neu-input" placeholder="${t.apiKeyNamePh}" maxlength="60" aria-label="${t.apiKeyName}">
+      <button type="submit" class="neu-btn neu-btn-accent"><i class="fas fa-plus"></i> ${t.apiKeyCreate}</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2><i class="fas fa-list"></i> ${t.apiEndpoints}</h2>
+    <p class="hint">${t.apiQueryParams}</p>
+    <table class="endpoint-table">
+      <thead><tr><th>${t.apiMethod}</th><th>${t.apiEndpoint}</th><th>${t.apiDescription}</th></tr></thead>
+      <tbody>${endpointRows}</tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2><i class="fas fa-terminal"></i> ${t.apiExamples}</h2>
+    <div class="code-title">curl</div>
+    <pre><code>curl -H "Authorization: Bearer YOUR_API_KEY" \\
+  "${escapeHtml(origin)}/api/v1/emails?page=1&amp;limit=20"</code></pre>
+    <div class="code-title">JavaScript</div>
+    <pre><code>const res = await fetch("${escapeHtml(origin)}/api/v1/emails?limit=10", {
+  headers: { Authorization: "Bearer YOUR_API_KEY" }
+});
+const { ok, data, pagination } = await res.json();</code></pre>
+  </div>
+</div>
+<script>
+function copyText(id, btn) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var text = el.textContent;
+  function done() {
+    var old = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check"></i> ' + ${JSON.stringify(t.copied)};
+    setTimeout(function() { btn.innerHTML = old; }, 1500);
+  }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    done();
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
+}
+</script>
+</body>
+</html>`;
+}
+
 export default {
   async email(message, env, ctx) {
     const rawBytes = await new Response(message.raw).arrayBuffer();
@@ -1231,6 +1891,10 @@ export default {
     const path = url.pathname;
     const lang = detectLanguage(request);
 
+    if (path === "/api" || path.startsWith("/api/")) {
+      return handleApiRequest(request, env, ctx, url);
+    }
+
     if (path === "/login") {
       if (request.method !== "POST") return redirect("/");
       const form = await request.formData();
@@ -1253,6 +1917,37 @@ export default {
 
      const auth = await isAuthenticated(request, env);
      if (!auth) return html(renderLoginPage(lang));
+
+     if (path === "/api-docs") {
+       const keys = await getApiKeyRecords(env);
+       return htmlNoStore(renderApiDocsPage(lang, keys, { origin: url.origin }));
+     }
+
+     if (path === "/api-docs/keys") {
+       if (request.method !== "POST") return redirect("/api-docs");
+       const form = await request.formData();
+       const result = await createApiKey(env, form.get("name"));
+       const keys = await getApiKeyRecords(env);
+       if (result.error === "limit") {
+         return htmlNoStore(renderApiDocsPage(lang, keys, { origin: url.origin, error: I18N[lang].apiKeyLimit }));
+       }
+       return htmlNoStore(renderApiDocsPage(lang, keys, {
+         origin: url.origin,
+         newKey: result.token,
+         success: I18N[lang].apiKeyCreated,
+       }));
+     }
+
+     if (path.startsWith("/api-docs/keys/delete/")) {
+       if (request.method !== "POST") return redirect("/api-docs");
+       const keyId = path.replace("/api-docs/keys/delete/", "");
+       const revoked = await revokeApiKey(env, keyId);
+       const keys = await getApiKeyRecords(env);
+       return htmlNoStore(renderApiDocsPage(lang, keys, {
+         origin: url.origin,
+         success: revoked ? I18N[lang].apiKeyRevoked : null,
+       }));
+     }
 
      if (path === "/settings") {
        if (request.method === "POST") {

@@ -10,6 +10,7 @@
 - 密码登录保护，支持在线修改密码
 - 邮件筛选（按发件域名、收件人）、分页、批量删除
 - 已读 / 未读标记，全部标记已读
+- JSON API：API Key 鉴权、分页搜索、单封详情、已读状态、删除与统计
 - 多语言支持（简体中文 / 繁體中文 / English），自动检测浏览器语言，可手动切换
 - 响应式设计，移动端适配
 
@@ -56,6 +57,89 @@ npm run deploy
 | `COOKIE_SECRET` | 建议设置 | Cookie 签名密钥，建议设为随机字符串 |
 
 > 首次登录后，密码的 SHA-256 哈希会存储到 KV 中。通过 Web 设置页面修改密码时，更新的是 KV 中的哈希值，不影响 `PASSWORD` 变量。
+
+## API 使用
+
+登录 Web 管理界面后，点击顶部的 `</>` 图标进入 **API 接口** 页面（或直接访问 `/api-docs`）。在该页面可以创建、查看和撤销 API Key。
+
+> API Key 只在创建时显示一次，请立即复制并妥善保存。密钥以 SHA-256 哈希形式存储在 KV 中，不保存明文。
+
+### 鉴权
+
+外部请求使用 Bearer Token 鉴权：
+
+```http
+Authorization: Bearer ew_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+也支持以下请求头：
+
+```http
+X-API-Key: ew_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+同源浏览器请求也可以直接复用登录 Cookie。API 已开启 CORS，支持跨域调用和 `OPTIONS` 预检。
+
+### 接口列表
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| `GET` | `/api/v1/emails` | 邮件列表，支持分页、搜索、未读筛选 |
+| `GET` | `/api/v1/emails/:id` | 获取单封邮件完整内容 |
+| `PATCH` | `/api/v1/emails/:id` | 更新已读状态，Body：`{"read": true}` |
+| `DELETE` | `/api/v1/emails/:id` | 删除单封邮件 |
+| `POST` | `/api/v1/emails/batch-delete` | 批量删除，Body：`{"ids": ["1", "2"]}` |
+| `POST` | `/api/v1/emails/read-all` | 全部标为已读 |
+| `GET` | `/api/v1/stats` | 获取邮件统计信息 |
+
+邮件列表查询参数：
+
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| `page` | `1` | 页码 |
+| `limit` | `20` | 每页数量，范围 `1-100` |
+| `q` | - | 搜索发件人、收件人、主题 |
+| `unread` | - | `true` 仅未读，`false` 仅已读 |
+| `from` | - | 按发件人筛选 |
+| `to` | - | 按收件人筛选 |
+| `includeFiltered` | `false` | 是否包含被黑名单排除的邮件 |
+
+### 调用示例
+
+```bash
+curl -H "Authorization: Bearer $EMAIL_API_KEY" \
+  "https://your-worker.example.com/api/v1/emails?page=1&limit=20&unread=true"
+```
+
+```javascript
+const res = await fetch("https://your-worker.example.com/api/v1/emails?limit=10", {
+  headers: { Authorization: `Bearer ${process.env.EMAIL_API_KEY}` }
+});
+const { ok, data, pagination, error } = await res.json();
+```
+
+### 响应格式
+
+成功：
+
+```json
+{
+  "ok": true,
+  "data": [],
+  "pagination": { "page": 1, "limit": 20, "total": 0, "totalPages": 1, "hasMore": false }
+}
+```
+
+失败：
+
+```json
+{
+  "ok": false,
+  "error": { "code": "unauthorized", "message": "A valid API key or session is required" }
+}
+```
+
+常见状态码：`400` 参数错误、`401` 未授权、`404` 资源不存在、`405` 方法不允许、`413` 请求体过大。
 
 ## 配置 Email Routing
 
