@@ -608,6 +608,37 @@ function matchBlacklist(email, rules) {
   return false;
 }
 
+const BLACKLIST_FIELDS = new Set([
+  "from_domain", "from_name", "from_email",
+  "to_domain", "to_name", "to_email", "subject",
+]);
+const BLACKLIST_OPS = new Set(["contains", "equals"]);
+
+function normalizeBlacklistConditions(value) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 20) return null;
+  const conditions = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const field = String(item.field || "");
+    const op = String(item.op || "contains");
+    const condValue = String(item.value ?? "").trim();
+    if (!BLACKLIST_FIELDS.has(field)) return null;
+    if (!BLACKLIST_OPS.has(op)) return null;
+    if (!condValue || condValue.length > 200) return null;
+    conditions.push({ field, op, value: condValue });
+  }
+  return conditions;
+}
+
+function apiBlacklistRule(rule) {
+  return {
+    id: rule.id,
+    conditions: Array.isArray(rule.conditions) ? rule.conditions : [],
+    createdAt: rule.created_at || 0,
+    updatedAt: rule.updated_at || 0,
+  };
+}
+
 function apiJson(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -906,6 +937,7 @@ async function handleApiRequest(request, env, ctx, url) {
       endpoints: {
         emails: "/api/v1/emails",
         stats: "/api/v1/stats",
+        blacklist: "/api/v1/blacklist",
       },
     });
   }
@@ -952,6 +984,64 @@ async function handleApiRequest(request, env, ctx, url) {
   if (path === "/api/v1/stats") {
     if (request.method !== "GET") return apiMethodNotAllowed("GET");
     return apiSuccess(await apiStats(env));
+  }
+
+  if (path === "/api/v1/blacklist") {
+    const rules = await getBlacklist(env);
+    if (request.method === "GET") {
+      const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+      const filtered = rules.length > 0 ? index.filter(e => matchBlacklist(e, rules)) : [];
+      return apiSuccess(rules.map(apiBlacklistRule), {
+        meta: { total: rules.length, filtered: filtered.length },
+      });
+    }
+    if (request.method === "POST") {
+      const parsed = await readApiJsonBody(request);
+      if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
+      if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
+      const conditions = normalizeBlacklistConditions(parsed.body.conditions);
+      if (!conditions) {
+        return apiError(400, "invalid_conditions", "conditions must be a non-empty array of valid rules");
+      }
+      const rule = { id: Date.now().toString(), conditions, created_at: Date.now() };
+      rules.push(rule);
+      await saveBlacklist(env, rules);
+      return apiSuccess(apiBlacklistRule(rule), {}, 201);
+    }
+    return apiMethodNotAllowed("GET, POST");
+  }
+
+  const blacklistMatch = path.match(/^\/api\/v1\/blacklist\/([^/]+)$/);
+  if (blacklistMatch) {
+    const ruleId = normalizeApiId(blacklistMatch[1]);
+    if (!ruleId) return apiError(404, "rule_not_found", "Blacklist rule not found");
+    const rules = await getBlacklist(env);
+    const index = rules.findIndex(r => r.id === ruleId);
+    if (index < 0) return apiError(404, "rule_not_found", "Blacklist rule not found");
+
+    if (request.method === "GET") return apiSuccess(apiBlacklistRule(rules[index]));
+
+    if (request.method === "PUT" || request.method === "PATCH") {
+      const parsed = await readApiJsonBody(request);
+      if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
+      if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
+      const conditions = normalizeBlacklistConditions(parsed.body.conditions);
+      if (!conditions) {
+        return apiError(400, "invalid_conditions", "conditions must be a non-empty array of valid rules");
+      }
+      const updated = { ...rules[index], conditions, updated_at: Date.now() };
+      rules[index] = updated;
+      await saveBlacklist(env, rules);
+      return apiSuccess(apiBlacklistRule(updated));
+    }
+
+    if (request.method === "DELETE") {
+      rules.splice(index, 1);
+      await saveBlacklist(env, rules);
+      return apiSuccess({ id: ruleId, deleted: true });
+    }
+
+    return apiMethodNotAllowed("GET, PUT, PATCH, DELETE");
   }
 
   const emailMatch = path.match(/^\/api\/v1\/emails\/([^/]+)$/);

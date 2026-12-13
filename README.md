@@ -91,6 +91,12 @@ X-API-Key: ew_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 | `POST` | `/api/v1/emails/batch-delete` | 批量删除，Body：`{"ids": ["1", "2"]}` |
 | `POST` | `/api/v1/emails/read-all` | 全部标为已读 |
 | `GET` | `/api/v1/stats` | 获取邮件统计信息 |
+| `GET` | `/api/v1/blacklist` | 获取黑名单规则及被过滤邮件数 |
+| `POST` | `/api/v1/blacklist` | 新增规则，Body：`{"conditions":[{"field":"from_domain","op":"contains","value":"spam.com"}]}` |
+| `PUT` | `/api/v1/blacklist/:id` | 替换规则条件 |
+| `DELETE` | `/api/v1/blacklist/:id` | 删除规则 |
+
+黑名单条件字段：`from_domain`、`from_name`、`from_email`、`to_domain`、`to_name`、`to_email`、`subject`；操作符：`contains`、`equals`。同一条规则的多个条件需要全部满足才会被过滤。
 
 邮件列表查询参数：
 
