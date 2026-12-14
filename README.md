@@ -89,14 +89,17 @@ X-API-Key: ew_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 | `PATCH` | `/api/v1/emails/:id` | 更新已读状态，Body：`{"read": true}` |
 | `DELETE` | `/api/v1/emails/:id` | 删除单封邮件 |
 | `POST` | `/api/v1/emails/batch-delete` | 批量删除，Body：`{"ids": ["1", "2"]}` |
+| `POST` | `/api/v1/emails/batch-read` | 批量更新已读状态，Body：`{"ids": ["1", "2"], "read": true}` |
+| `POST` | `/api/v1/emails/batch-unfilter` | 批量移出过滤，Body：`{"ids": ["1", "2"], "unfiltered": true}` |
+| `POST` | `/api/v1/emails/clear-filtered` | 删除过滤信箱中的全部邮件 |
 | `POST` | `/api/v1/emails/read-all` | 全部标为已读 |
 | `GET` | `/api/v1/stats` | 获取邮件统计信息 |
 | `GET` | `/api/v1/blacklist` | 获取黑名单规则及被过滤邮件数 |
-| `POST` | `/api/v1/blacklist` | 新增规则，Body：`{"conditions":[{"field":"from_domain","op":"contains","value":"spam.com"}]}` |
-| `PUT` | `/api/v1/blacklist/:id` | 替换规则条件 |
+| `POST` | `/api/v1/blacklist` | 新增规则，Body：`{"action":"filter","conditions":[{"field":"from_domain","op":"contains","value":"spam.com"}]}` |
+| `PUT` | `/api/v1/blacklist/:id` | 替换规则条件或处理方式 |
 | `DELETE` | `/api/v1/blacklist/:id` | 删除规则 |
 
-黑名单条件字段：`from_domain`、`from_name`、`from_email`、`to_domain`、`to_name`、`to_email`、`subject`；操作符：`contains`、`equals`。同一条规则的多个条件需要全部满足才会被过滤。
+黑名单条件字段：`from_domain`、`from_name`、`from_email`、`to_domain`、`to_name`、`to_email`、`subject`；操作符：`contains`、`equals`。同一条规则的多个条件需要全部满足才会命中。`action` 支持 `filter`（默认，保留邮件但不在收件箱显示）和 `discard`（投递时直接丢弃，不写入 KV）。
 
 邮件列表查询参数：
 
@@ -109,6 +112,7 @@ X-API-Key: ew_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 | `from` | - | 按发件人筛选 |
 | `to` | - | 按收件人筛选 |
 | `includeFiltered` | `false` | 是否包含被黑名单排除的邮件 |
+| `onlyFiltered` | `false` | 仅返回被 `filter` 规则排除的邮件 |
 
 ### 调用示例
 

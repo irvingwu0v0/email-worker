@@ -78,8 +78,19 @@ const I18N = {
     ruleDeleted: "规则已删除",
     confirmDeleteRule: "确认删除此规则？",
     allConditionsMatch: "满足全部条件时拦截",
+    blacklistAction: "处理方式",
+    blacklistActionFilter: "放入过滤",
+    blacklistActionDiscard: "直接丢弃",
+    blacklistActionHint: "过滤：邮件仍会保存，但默认不在收件箱显示；丢弃：邮件到达时不保存。",
+    actionFilter: "过滤",
+    actionDiscard: "丢弃",
     filteredEmails: "被排除的邮件",
     noFilteredEmails: "没有被排除的邮件",
+    unfilterEmail: "移出本条过滤",
+    clearFiltered: "清空过滤信箱",
+    confirmClearFiltered: "确认删除过滤信箱中的全部邮件？此操作无法恢复。",
+    filteredCleared: "过滤信箱已清空",
+    filteredEmailRemoved: "已移出本条过滤",
     apiDocs: "API 接口",
     titleApiDocs: "API 接口",
     apiIntro: "使用 API Key 从脚本或第三方系统安全访问邮件数据。",
@@ -112,9 +123,11 @@ const I18N = {
     apiUpdateEmail: "更新邮件已读状态",
     apiDeleteEmail: "删除单封邮件",
     apiBatchDelete: "批量删除邮件",
+    apiBatchRead: "批量更新已读状态",
     apiReadAll: "全部标为已读",
     apiStats: "获取邮件统计",
-    apiQueryParams: "查询参数：page、limit、q、unread、from、to、includeFiltered",
+    apiBlacklist: "获取黑名单规则",
+    apiQueryParams: "查询参数：page、limit、q、unread、from、to、includeFiltered、onlyFiltered",
     apiSecurityHint: "API 密钥仅在创建时显示一次。请勿写入公开仓库或前端代码。",
   },
   "zh-TW": {
@@ -191,8 +204,19 @@ const I18N = {
     ruleDeleted: "規則已刪除",
     confirmDeleteRule: "確認刪除此規則？",
     allConditionsMatch: "滿足全部條件時攔截",
+    blacklistAction: "處理方式",
+    blacklistActionFilter: "放入過濾",
+    blacklistActionDiscard: "直接丟棄",
+    blacklistActionHint: "過濾：郵件仍會儲存，但預設不在收件匣顯示；丟棄：郵件到達時不儲存。",
+    actionFilter: "過濾",
+    actionDiscard: "丟棄",
     filteredEmails: "被排除的郵件",
     noFilteredEmails: "沒有被排除的郵件",
+    unfilterEmail: "移出本條過濾",
+    clearFiltered: "清空過濾信箱",
+    confirmClearFiltered: "確認刪除過濾信箱中的全部郵件？此操作無法復原。",
+    filteredCleared: "過濾信箱已清空",
+    filteredEmailRemoved: "已移出本條過濾",
     apiDocs: "API 介面",
     titleApiDocs: "API 介面",
     apiIntro: "使用 API Key 從腳本或第三方系統安全存取郵件資料。",
@@ -225,9 +249,11 @@ const I18N = {
     apiUpdateEmail: "更新郵件已讀狀態",
     apiDeleteEmail: "刪除單封郵件",
     apiBatchDelete: "批次刪除郵件",
+    apiBatchRead: "批次更新已讀狀態",
     apiReadAll: "全部標為已讀",
     apiStats: "取得郵件統計",
-    apiQueryParams: "查詢參數：page、limit、q、unread、from、to、includeFiltered",
+    apiBlacklist: "取得黑名單規則",
+    apiQueryParams: "查詢參數：page、limit、q、unread、from、to、includeFiltered、onlyFiltered",
     apiSecurityHint: "API 金鑰僅在建立時顯示一次。請勿寫入公開倉庫或前端程式碼。",
   },
   "en": {
@@ -304,8 +330,19 @@ const I18N = {
     ruleDeleted: "Rule deleted",
     confirmDeleteRule: "Delete this rule?",
     allConditionsMatch: "Block when all conditions match",
+    blacklistAction: "Action",
+    blacklistActionFilter: "Move to filtered",
+    blacklistActionDiscard: "Discard immediately",
+    blacklistActionHint: "Filter: keep the message but hide it from the inbox. Discard: do not store the message when it arrives.",
+    actionFilter: "Filter",
+    actionDiscard: "Discard",
     filteredEmails: "Filtered emails",
     noFilteredEmails: "No filtered emails",
+    unfilterEmail: "Unfilter this email",
+    clearFiltered: "Clear filtered mailbox",
+    confirmClearFiltered: "Delete every email in the filtered mailbox? This cannot be undone.",
+    filteredCleared: "Filtered mailbox cleared",
+    filteredEmailRemoved: "Email removed from filtered mailbox",
     apiDocs: "API",
     titleApiDocs: "API",
     apiIntro: "Use API keys to securely access email data from scripts or third-party systems.",
@@ -338,9 +375,11 @@ const I18N = {
     apiUpdateEmail: "Update read status",
     apiDeleteEmail: "Delete one email",
     apiBatchDelete: "Delete multiple emails",
+    apiBatchRead: "Update read status in bulk",
     apiReadAll: "Mark all as read",
     apiStats: "Get email statistics",
-    apiQueryParams: "Query params: page, limit, q, unread, from, to, includeFiltered",
+    apiBlacklist: "List blacklist rules",
+    apiQueryParams: "Query params: page, limit, q, unread, from, to, includeFiltered, onlyFiltered",
     apiSecurityHint: "API keys are shown only once. Never commit them or expose them in frontend code.",
   },
 };
@@ -579,33 +618,48 @@ async function saveBlacklist(env, rules) {
   await env.EMAILS.put("config:blacklist", JSON.stringify(rules));
 }
 
-function matchBlacklist(email, rules) {
-  if (!rules || rules.length === 0) return false;
+function ruleAction(rule) {
+  return rule && rule.action === "discard" ? "discard" : "filter";
+}
+
+function matchesBlacklistRule(email, rule) {
+  if (!rule || !rule.conditions || rule.conditions.length === 0) return false;
   const fromParts = extractEmailParts(email.from || "");
   const toParts = extractEmailParts(email.to || "");
-  for (const rule of rules) {
-    if (!rule.conditions || rule.conditions.length === 0) continue;
-    let allMatch = true;
-    for (const cond of rule.conditions) {
-      let fv = "";
-      switch (cond.field) {
-        case "from_domain": fv = fromParts.domain; break;
-        case "from_name": fv = fromParts.local; break;
-        case "from_email": fv = fromParts.email; break;
-        case "to_domain": fv = toParts.domain; break;
-        case "to_name": fv = toParts.local; break;
-        case "to_email": fv = toParts.email; break;
-        case "subject": fv = email.subject || ""; break;
-      }
-      if (cond.op === "equals") {
-        if (fv.toLowerCase() !== String(cond.value).toLowerCase()) { allMatch = false; break; }
-      } else {
-        if (!fv.toLowerCase().includes(String(cond.value).toLowerCase())) { allMatch = false; break; }
-      }
+  for (const cond of rule.conditions) {
+    let fv = "";
+    switch (cond.field) {
+      case "from_domain": fv = fromParts.domain; break;
+      case "from_name": fv = fromParts.local; break;
+      case "from_email": fv = fromParts.email; break;
+      case "to_domain": fv = toParts.domain; break;
+      case "to_name": fv = toParts.local; break;
+      case "to_email": fv = toParts.email; break;
+      case "subject": fv = email.subject || ""; break;
     }
-    if (allMatch) return true;
+    if (cond.op === "equals") {
+      if (fv.toLowerCase() !== String(cond.value).toLowerCase()) return false;
+    } else {
+      if (!fv.toLowerCase().includes(String(cond.value).toLowerCase())) return false;
+    }
   }
-  return false;
+  return true;
+}
+
+function evaluateBlacklist(email, rules, action = null) {
+  if (!rules || rules.length === 0) return null;
+  if (action === "filter" && email && email.unfiltered) return null;
+  for (const rule of rules) {
+    if (action && ruleAction(rule) !== action) continue;
+    if (matchesBlacklistRule(email, rule)) return rule;
+  }
+  return null;
+}
+
+// Only "filter" rules hide mail from the normal list. "discard" rules are
+// evaluated at delivery time and never store the message at all.
+function matchBlacklist(email, rules) {
+  return evaluateBlacklist(email, rules, "filter") !== null;
 }
 
 const BLACKLIST_FIELDS = new Set([
@@ -613,6 +667,12 @@ const BLACKLIST_FIELDS = new Set([
   "to_domain", "to_name", "to_email", "subject",
 ]);
 const BLACKLIST_OPS = new Set(["contains", "equals"]);
+const BLACKLIST_ACTIONS = new Set(["filter", "discard"]);
+
+function normalizeBlacklistAction(value) {
+  if (value === undefined || value === null || value === "") return "filter";
+  return BLACKLIST_ACTIONS.has(value) ? value : null;
+}
 
 function normalizeBlacklistConditions(value) {
   if (!Array.isArray(value) || value.length === 0 || value.length > 20) return null;
@@ -633,6 +693,7 @@ function normalizeBlacklistConditions(value) {
 function apiBlacklistRule(rule) {
   return {
     id: rule.id,
+    action: ruleAction(rule),
     conditions: Array.isArray(rule.conditions) ? rule.conditions : [],
     createdAt: rule.created_at || 0,
     updatedAt: rule.updated_at || 0,
@@ -669,7 +730,7 @@ function apiPreflight() {
     status: 204,
     headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Authorization, Content-Type, X-API-Key",
       "Access-Control-Max-Age": "86400",
     },
@@ -803,6 +864,7 @@ function apiEmailSummary(email) {
     subject: email.subject || "",
     date: email.date || "",
     read: Boolean(email.read),
+    unfiltered: Boolean(email.unfiltered),
     ts: email.ts || 0,
   };
 }
@@ -845,6 +907,57 @@ async function setApiEmailReadState(env, id, read) {
   return email;
 }
 
+async function setApiEmailUnfilteredState(env, id, unfiltered) {
+  const raw = await env.EMAILS.get(`email:${id}`);
+  if (!raw) return null;
+
+  let email;
+  try { email = JSON.parse(raw); } catch { return null; }
+  if (Boolean(email.unfiltered) !== unfiltered) {
+    email.unfiltered = unfiltered;
+    await env.EMAILS.put(`email:${id}`, JSON.stringify(email));
+  }
+
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const entry = index.find(e => e.id === id);
+  if (entry && Boolean(entry.unfiltered) !== unfiltered) {
+    entry.unfiltered = unfiltered;
+    await env.EMAILS.put("index", JSON.stringify(index));
+  }
+  return email;
+}
+
+async function setApiEmailsUnfilteredState(env, ids, unfiltered) {
+  const unique = [...new Set(ids)];
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const wanted = new Set(unique);
+  const existing = new Set(index.filter(e => wanted.has(e.id)).map(e => e.id));
+
+  let indexChanged = false;
+  for (const entry of index) {
+    if (existing.has(entry.id) && Boolean(entry.unfiltered) !== unfiltered) {
+      entry.unfiltered = unfiltered;
+      indexChanged = true;
+    }
+  }
+
+  let updated = 0;
+  for (const id of existing) {
+    const raw = await env.EMAILS.get(`email:${id}`);
+    if (!raw) continue;
+    try {
+      const email = JSON.parse(raw);
+      if (Boolean(email.unfiltered) === unfiltered) continue;
+      email.unfiltered = unfiltered;
+      await env.EMAILS.put(`email:${id}`, JSON.stringify(email));
+      updated += 1;
+    } catch {}
+  }
+
+  if (indexChanged) await env.EMAILS.put("index", JSON.stringify(index));
+  return { requested: unique.length, matched: existing.size, updated, unfiltered };
+}
+
 async function deleteApiEmails(env, ids) {
   const unique = [...new Set(ids)];
   const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
@@ -859,25 +972,65 @@ async function deleteApiEmails(env, ids) {
   return deleted;
 }
 
+async function setApiEmailsReadState(env, ids, read) {
+  const unique = [...new Set(ids)];
+  const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+  const wanted = new Set(unique);
+  const existing = new Set(index.filter(e => wanted.has(e.id)).map(e => e.id));
+
+  let indexChanged = false;
+  for (const entry of index) {
+    if (existing.has(entry.id) && entry.read !== read) {
+      entry.read = read;
+      indexChanged = true;
+    }
+  }
+
+  let updated = 0;
+  for (const id of existing) {
+    const raw = await env.EMAILS.get(`email:${id}`);
+    if (!raw) continue;
+    try {
+      const email = JSON.parse(raw);
+      if (Boolean(email.read) === read) continue;
+      email.read = read;
+      await env.EMAILS.put(`email:${id}`, JSON.stringify(email));
+      updated += 1;
+    } catch {}
+  }
+
+  if (indexChanged) await env.EMAILS.put("index", JSON.stringify(index));
+  return { requested: unique.length, matched: existing.size, updated, read };
+}
+
 async function apiListEmails(env, url) {
   const page = parseApiInteger(url.searchParams.get("page"), 1, 1, 100000);
   const limit = parseApiInteger(url.searchParams.get("limit"), 20, 1, 100);
   const unread = parseApiBoolean(url.searchParams.get("unread"));
   const includeFiltered = parseApiBoolean(url.searchParams.get("includeFiltered"));
+  const onlyFiltered = parseApiBoolean(url.searchParams.get("onlyFiltered"));
 
   if (page === null) return apiError(400, "invalid_parameter", "page must be a positive integer");
   if (limit === null) return apiError(400, "invalid_parameter", "limit must be between 1 and 100");
   if (unread === null) return apiError(400, "invalid_parameter", "unread must be true or false");
   if (includeFiltered === null) return apiError(400, "invalid_parameter", "includeFiltered must be true or false");
+  if (onlyFiltered === null) return apiError(400, "invalid_parameter", "onlyFiltered must be true or false");
 
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
   const from = (url.searchParams.get("from") || "").trim().toLowerCase();
   const to = (url.searchParams.get("to") || "").trim().toLowerCase();
   const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
   const blacklist = await getBlacklist(env);
+  const filterRules = blacklist.filter(rule => ruleAction(rule) === "filter").length;
+  const discardRules = blacklist.length - filterRules;
 
-  let emails = includeFiltered ? index : index.filter(e => !matchBlacklist(e, blacklist));
-  const filteredOut = includeFiltered ? 0 : index.length - emails.length;
+  let emails;
+  if (onlyFiltered) {
+    emails = index.filter(e => matchBlacklist(e, blacklist));
+  } else {
+    emails = includeFiltered ? index : index.filter(e => !matchBlacklist(e, blacklist));
+  }
+  const filteredOut = includeFiltered || onlyFiltered ? 0 : index.length - emails.length;
   if (unread !== undefined) emails = emails.filter(e => Boolean(e.read) !== unread);
   if (q) emails = emails.filter(e => (e.from || "").toLowerCase().includes(q) || (e.to || "").toLowerCase().includes(q) || (e.subject || "").toLowerCase().includes(q));
   if (from) emails = emails.filter(e => (e.from || "").toLowerCase().includes(from));
@@ -890,7 +1043,15 @@ async function apiListEmails(env, url) {
 
   return apiSuccess(paged, {
     pagination: { page, limit, total, totalPages, hasMore: page < totalPages },
-    meta: { storedTotal: index.length, filteredOut, blacklistRules: blacklist.length, includeFiltered: Boolean(includeFiltered) },
+    meta: {
+      storedTotal: index.length,
+      filteredOut,
+      blacklistRules: blacklist.length,
+      filterRules,
+      discardRules,
+      includeFiltered: Boolean(includeFiltered),
+      onlyFiltered: Boolean(onlyFiltered),
+    },
   });
 }
 
@@ -903,7 +1064,8 @@ async function apiGetEmail(env, id) {
 async function apiStats(env) {
   const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
   const blacklist = await getBlacklist(env);
-  const filtered = blacklist.length > 0 ? index.filter(e => matchBlacklist(e, blacklist)) : [];
+  const filterRules = blacklist.filter(rule => ruleAction(rule) === "filter").length;
+  const filtered = filterRules > 0 ? index.filter(e => matchBlacklist(e, blacklist)) : [];
   const visible = index.filter(e => !matchBlacklist(e, blacklist));
   return {
     storedTotal: index.length,
@@ -911,6 +1073,8 @@ async function apiStats(env) {
     unread: visible.filter(e => !e.read).length,
     filteredOut: filtered.length,
     blacklistRules: blacklist.length,
+    filterRules,
+    discardRules: blacklist.length - filterRules,
     latest: visible.length > 0 ? apiEmailSummary(visible[0]) : null,
   };
 }
@@ -938,6 +1102,7 @@ async function handleApiRequest(request, env, ctx, url) {
         emails: "/api/v1/emails",
         stats: "/api/v1/stats",
         blacklist: "/api/v1/blacklist",
+        batchRead: "/api/v1/emails/batch-read",
       },
     });
   }
@@ -957,6 +1122,47 @@ async function handleApiRequest(request, env, ctx, url) {
     }
     const ids = parsed.body.ids.map(normalizeApiId);
     if (ids.some(id => !id)) return apiError(400, "invalid_parameter", "ids contains an invalid email ID");
+    const deleted = await deleteApiEmails(env, ids);
+    return apiSuccess({ requested: ids.length, deleted: deleted.length, ids: deleted });
+  }
+
+  if (path === "/api/v1/emails/batch-read") {
+    if (request.method !== "POST") return apiMethodNotAllowed("POST");
+    const parsed = await readApiJsonBody(request);
+    if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
+    if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
+    if (!Array.isArray(parsed.body.ids) || parsed.body.ids.length === 0 || parsed.body.ids.length > 500) {
+      return apiError(400, "invalid_parameter", "ids must be an array containing 1 to 500 email IDs");
+    }
+    if (typeof parsed.body.read !== "boolean") {
+      return apiError(400, "invalid_parameter", "read must be true or false");
+    }
+    const ids = parsed.body.ids.map(normalizeApiId);
+    if (ids.some(id => !id)) return apiError(400, "invalid_parameter", "ids contains an invalid email ID");
+    return apiSuccess(await setApiEmailsReadState(env, ids, parsed.body.read));
+  }
+
+  if (path === "/api/v1/emails/batch-unfilter") {
+    if (request.method !== "POST") return apiMethodNotAllowed("POST");
+    const parsed = await readApiJsonBody(request);
+    if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
+    if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
+    if (!Array.isArray(parsed.body.ids) || parsed.body.ids.length === 0 || parsed.body.ids.length > 500) {
+      return apiError(400, "invalid_parameter", "ids must be an array containing 1 to 500 email IDs");
+    }
+    if (parsed.body.unfiltered !== undefined && typeof parsed.body.unfiltered !== "boolean") {
+      return apiError(400, "invalid_parameter", "unfiltered must be true or false");
+    }
+    const ids = parsed.body.ids.map(normalizeApiId);
+    if (ids.some(id => !id)) return apiError(400, "invalid_parameter", "ids contains an invalid email ID");
+    return apiSuccess(await setApiEmailsUnfilteredState(env, ids, parsed.body.unfiltered !== false));
+  }
+
+  if (path === "/api/v1/emails/clear-filtered") {
+    if (request.method !== "POST") return apiMethodNotAllowed("POST");
+    const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+    const blacklist = await getBlacklist(env);
+    const ids = index.filter(e => matchBlacklist(e, blacklist)).map(e => e.id);
     const deleted = await deleteApiEmails(env, ids);
     return apiSuccess({ requested: ids.length, deleted: deleted.length, ids: deleted });
   }
@@ -992,7 +1198,12 @@ async function handleApiRequest(request, env, ctx, url) {
       const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
       const filtered = rules.length > 0 ? index.filter(e => matchBlacklist(e, rules)) : [];
       return apiSuccess(rules.map(apiBlacklistRule), {
-        meta: { total: rules.length, filtered: filtered.length },
+        meta: {
+          total: rules.length,
+          filtered: filtered.length,
+          filterRules: rules.filter(rule => ruleAction(rule) === "filter").length,
+          discardRules: rules.filter(rule => ruleAction(rule) === "discard").length,
+        },
       });
     }
     if (request.method === "POST") {
@@ -1003,7 +1214,9 @@ async function handleApiRequest(request, env, ctx, url) {
       if (!conditions) {
         return apiError(400, "invalid_conditions", "conditions must be a non-empty array of valid rules");
       }
-      const rule = { id: Date.now().toString(), conditions, created_at: Date.now() };
+      const action = normalizeBlacklistAction(parsed.body.action);
+      if (!action) return apiError(400, "invalid_action", "action must be filter or discard");
+      const rule = { id: Date.now().toString(), action, conditions, created_at: Date.now() };
       rules.push(rule);
       await saveBlacklist(env, rules);
       return apiSuccess(apiBlacklistRule(rule), {}, 201);
@@ -1029,7 +1242,11 @@ async function handleApiRequest(request, env, ctx, url) {
       if (!conditions) {
         return apiError(400, "invalid_conditions", "conditions must be a non-empty array of valid rules");
       }
-      const updated = { ...rules[index], conditions, updated_at: Date.now() };
+      const action = parsed.body.action === undefined
+        ? ruleAction(rules[index])
+        : normalizeBlacklistAction(parsed.body.action);
+      if (!action) return apiError(400, "invalid_action", "action must be filter or discard");
+      const updated = { ...rules[index], action, conditions, updated_at: Date.now() };
       rules[index] = updated;
       await saveBlacklist(env, rules);
       return apiSuccess(apiBlacklistRule(updated));
@@ -1059,9 +1276,21 @@ async function handleApiRequest(request, env, ctx, url) {
       const parsed = await readApiJsonBody(request);
       if (parsed.error === "payload_too_large") return apiError(413, parsed.error, "Request body is too large");
       if (parsed.error) return apiError(400, parsed.error, "Request body must be a JSON object");
-      if (typeof parsed.body.read !== "boolean") return apiError(400, "invalid_parameter", "read must be a boolean");
-      const email = await setApiEmailReadState(env, id, parsed.body.read);
+      const hasRead = typeof parsed.body.read === "boolean";
+      const hasUnfiltered = typeof parsed.body.unfiltered === "boolean";
+      if (!hasRead && !hasUnfiltered) {
+        return apiError(400, "invalid_parameter", "read or unfiltered must be a boolean");
+      }
+      let email = await apiGetEmail(env, id);
       if (!email) return apiError(404, "email_not_found", "Email not found");
+      if (hasRead) {
+        email = await setApiEmailReadState(env, id, parsed.body.read);
+        if (!email) return apiError(404, "email_not_found", "Email not found");
+      }
+      if (hasUnfiltered) {
+        email = await setApiEmailUnfilteredState(env, id, parsed.body.unfiltered);
+        if (!email) return apiError(404, "email_not_found", "Email not found");
+      }
       return apiSuccess(apiEmailSummary(email));
     }
 
@@ -1656,10 +1885,14 @@ function renderBlacklistPage(lang, rules, filteredEmails, error, success) {
   const ol = { contains: t.contains, equals: t.equals };
   const fieldOpts = Object.keys(fl).map(k => `<option value="${k}">${fl[k]}</option>`).join("");
   const opOpts = Object.keys(ol).map(k => `<option value="${k}">${ol[k]}</option>`).join("");
+  const actionOpts = `<option value="filter">${t.blacklistActionFilter}</option><option value="discard">${t.blacklistActionDiscard}</option>`;
   const ruleCards = rules.length === 0
     ? `<div style="text-align:center;padding:40px 20px;color:var(--text-secondary);"><i class="fas fa-shield-alt" style="font-size:32px;margin-bottom:12px;display:block;"></i>${t.noRules}</div>`
     : rules.map(r => `<div class="card rule-card">
-      <div class="rule-conditions">${r.conditions.map(c => `<div class="rule-cond"><span class="rule-field">${fl[c.field] || c.field}</span><span class="rule-op">${ol[c.op] || c.op}</span><span class="rule-val">${escapeHtml(c.value)}</span></div>`).join('<i class="fas fa-plus rule-sep" style="color:var(--text-tertiary);font-size:10px;"></i>')}</div>
+      <div class="rule-main">
+        <span class="rule-action ${ruleAction(r) === "discard" ? "discard" : "filter"}">${ruleAction(r) === "discard" ? t.actionDiscard : t.actionFilter}</span>
+        <div class="rule-conditions">${r.conditions.map(c => `<div class="rule-cond"><span class="rule-field">${fl[c.field] || c.field}</span><span class="rule-op">${ol[c.op] || c.op}</span><span class="rule-val">${escapeHtml(c.value)}</span></div>`).join('<i class="fas fa-plus rule-sep" style="color:var(--text-tertiary);font-size:10px;"></i>')}</div>
+      </div>
       <form method="POST" action="/blacklist/delete/${r.id}" onsubmit="return confirm(${JSON.stringify(t.confirmDeleteRule)})" style="display:inline;flex-shrink:0;">
         <button type="submit" class="neu-btn neu-btn-danger icon-only"><i class="fas fa-times"></i></button>
       </form>
@@ -1678,6 +1911,10 @@ ${COMMON}
 .container { max-width: 700px; margin: 0 auto; padding: 20px 16px; animation: fadeUp 0.3s ease-out; }
 .card { border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow-md); border: 1px solid var(--border); margin-bottom: 12px; }
 .rule-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.rule-main { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rule-action { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.rule-action.filter { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.rule-action.discard { color: #d93025; background: color-mix(in srgb, #d93025 14%, transparent); }
 .rule-conditions { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .rule-cond { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
 .rule-field { color: var(--accent); font-weight: 500; }
@@ -1690,14 +1927,20 @@ ${COMMON}
 .add-card .hint { font-size: 12px; color: var(--text-secondary); margin-bottom: 18px; }
 .condition-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
 .cond-field, .cond-op { width: auto !important; min-width: 130px; flex: 0 0 auto; }
+.cond-action { width: auto !important; min-width: 150px; flex: 0 0 auto; }
 .cond-value { flex: 1; }
 .rule-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
 .filtered-section { margin-top: 20px; }
 .section-title { font-size: 16px; color: var(--text); margin-bottom: 12px; font-weight: 600; }
 .section-title i { color: var(--accent); margin-right: 6px; }
+.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.section-head .section-title { margin-bottom: 0; flex: 1; }
 .filtered-empty { text-align: center; padding: 32px 20px; color: var(--text-secondary); font-size: 13px; }
 .filtered-item { display: flex; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow-sm); border: 1px solid var(--border); margin-bottom: 8px; transition: background 0.15s; text-decoration: none; }
 .filtered-item:hover { background: var(--surface-hover); }
+.filtered-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.filtered-row .filtered-item { flex: 1; margin-bottom: 0; }
+.fi-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .fi-from { flex: 0 1 60%; font-size: 13px; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fi-date { flex: 0 0 40%; text-align: right; font-size: 11px; color: var(--text-secondary); }
 .fi-subject { flex: 1 0 100%; font-size: 13px; color: var(--text-secondary); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1728,6 +1971,10 @@ ${COMMON}
     <p class="hint"><i class="fas fa-info-circle" style="margin-right:4px;"></i>${t.allConditionsMatch}</p>
     <form id="ruleForm" method="POST" action="/blacklist/add">
       <input type="hidden" name="conditions" id="conditionsJson">
+      <div class="condition-row">
+        <select name="action" class="neu-input cond-action">${actionOpts}</select>
+        <span class="hint" style="margin:0;font-size:12px;">${t.blacklistActionHint}</span>
+      </div>
       <div id="conditionsContainer">
         <div class="condition-row">
           <select name="field" class="neu-input cond-field">${fieldOpts}</select>
@@ -1743,14 +1990,20 @@ ${COMMON}
     </form>
   </div>
   <div class="filtered-section">
-    <h2 class="section-title"><i class="fas fa-eye-slash"></i> ${t.filteredEmails}</h2>
+    <div class="section-head">
+      <h2 class="section-title"><i class="fas fa-eye-slash"></i> ${t.filteredEmails}</h2>
+      ${filteredEmails.length > 0 ? `<form method="POST" action="/blacklist/clear-filtered" onsubmit="return confirm(${JSON.stringify(t.confirmClearFiltered)})"><button type="submit" class="neu-btn neu-btn-danger"><i class="fas fa-trash"></i> ${t.clearFiltered}</button></form>` : ""}
+    </div>
     ${filteredEmails.length === 0
       ? `<div class="filtered-empty">${t.noFilteredEmails}</div>`
-      : filteredEmails.map(e => `<a href="/email/${e.id}" class="filtered-item">
+      : filteredEmails.map(e => `<div class="filtered-row"><a href="/email/${e.id}" class="filtered-item">
       <div class="fi-from">${escapeHtml(cleanDisplayName(e.from || ''))}</div>
       <div class="fi-date">${formatDate(e.date, lang)}</div>
       <div class="fi-subject">${escapeHtml(e.subject || t.noSubject)}</div>
-    </a>`).join("")}
+    </a><div class="fi-actions">
+      <form method="POST" action="/blacklist/unfilter/${e.id}"><button type="submit" class="neu-btn icon-only" title="${t.unfilterEmail}"><i class="fas fa-inbox"></i></button></form>
+      <form method="POST" action="/blacklist/delete-email/${e.id}" onsubmit="return confirm(${JSON.stringify(t.confirmDelete)})"><button type="submit" class="neu-btn neu-btn-danger icon-only" title="${t.delete}"><i class="fas fa-trash"></i></button></form>
+    </div></div>`).join("")}
   </div>
 </div>
 <script>
@@ -1794,8 +2047,10 @@ function renderApiDocsPage(lang, keys, options = {}) {
     ["PATCH", "/api/v1/emails/:id", t.apiUpdateEmail],
     ["DELETE", "/api/v1/emails/:id", t.apiDeleteEmail],
     ["POST", "/api/v1/emails/batch-delete", t.apiBatchDelete],
+    ["POST", "/api/v1/emails/batch-read", t.apiBatchRead],
     ["POST", "/api/v1/emails/read-all", t.apiReadAll],
     ["GET", "/api/v1/stats", t.apiStats],
+    ["GET", "/api/v1/blacklist", t.apiBlacklist],
   ];
   const endpointRows = endpoints.map(([method, path, description]) => `<tr>
     <td><span class="method ${method.toLowerCase()}">${method}</span></td>
@@ -1967,6 +2222,11 @@ export default {
       ts: Date.now()
     };
 
+    const blacklistRules = await getBlacklist(env);
+    if (evaluateBlacklist(emailData, blacklistRules, "discard")) {
+      return;
+    }
+
     await env.EMAILS.put(`email:${id}`, JSON.stringify(emailData));
     await env.EMAILS.put("counter", id);
 
@@ -2060,12 +2320,43 @@ export default {
        let conditions;
        try { conditions = JSON.parse(form.get("conditions")); } catch { conditions = []; }
        if (!Array.isArray(conditions) || conditions.length === 0) return redirect("/blacklist");
+       const action = normalizeBlacklistAction(String(form.get("action") || "filter"));
+       if (!action) return redirect("/blacklist");
        const rules = await getBlacklist(env);
-       rules.push({ id: Date.now().toString(), conditions, created_at: Date.now() });
+       rules.push({ id: Date.now().toString(), action, conditions, created_at: Date.now() });
        await saveBlacklist(env, rules);
        const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
        const filtered = rules.length > 0 ? index.filter(e => matchBlacklist(e, rules)) : [];
        return html(renderBlacklistPage(lang, rules, filtered, null, I18N[lang].ruleSaved));
+     }
+
+     if (path === "/blacklist/clear-filtered") {
+       if (request.method !== "POST") return redirect("/blacklist");
+       const rules = await getBlacklist(env);
+       const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+       const ids = index.filter(e => matchBlacklist(e, rules)).map(e => e.id);
+       await deleteApiEmails(env, ids);
+       return html(renderBlacklistPage(lang, rules, [], null, I18N[lang].filteredCleared));
+     }
+
+     if (path.startsWith("/blacklist/unfilter/")) {
+       if (request.method !== "POST") return redirect("/blacklist");
+       const emailId = normalizeApiId(path.replace("/blacklist/unfilter/", ""));
+       if (emailId) await setApiEmailUnfilteredState(env, emailId, true);
+       const rules = await getBlacklist(env);
+       const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+       const filtered = index.filter(e => matchBlacklist(e, rules));
+       return html(renderBlacklistPage(lang, rules, filtered, null, I18N[lang].filteredEmailRemoved));
+     }
+
+     if (path.startsWith("/blacklist/delete-email/")) {
+       if (request.method !== "POST") return redirect("/blacklist");
+       const emailId = normalizeApiId(path.replace("/blacklist/delete-email/", ""));
+       if (emailId) await deleteApiEmails(env, [emailId]);
+       const rules = await getBlacklist(env);
+       const index = JSON.parse((await env.EMAILS.get("index")) || "[]");
+       const filtered = index.filter(e => matchBlacklist(e, rules));
+       return html(renderBlacklistPage(lang, rules, filtered));
      }
 
      if (path.startsWith("/blacklist/delete/")) {
